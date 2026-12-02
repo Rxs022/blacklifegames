@@ -603,6 +603,10 @@
       <div><label class="f">Montant (négatif pour retirer)</label><input type="number" name="amount" required value="100"></div>
       <div><label class="f">Raison</label><input name="reason" maxlength="120" value="Bonus staff" required></div></div>
       <div class="row"><button class="btn red" type="submit">Appliquer</button></div></form></div>
+      <div class="card"><h2 style="font-size:26px">Réinitialiser les coins</h2><p>Remet le solde de <b>tous les joueurs</b> à 0. Action définitive.</p>
+      <form data-form="resetCoins"><label class="f"><input type="checkbox" name="ranking" style="width:auto;margin-right:8px">Remettre aussi le classement à zéro (coins gagnés)</label>
+      <label class="f">Tape <b>RESET</b> pour confirmer</label><input name="confirm" autocomplete="off" required placeholder="RESET">
+      <div class="row"><button class="btn danger" type="submit">Tout remettre à zéro</button></div></form></div>
       <div class="card"><h2 style="font-size:26px">Joueurs (${st.users.length})</h2>${st.users.length ? `<div class="scroll"><table class="t"><tr><th>Pseudo</th><th>Email</th><th>Discord</th><th style="text-align:right">Coins</th><th style="text-align:right">Gagnés</th></tr>${st.users.map((u) => `<tr><td><b>${esc(u.pseudo)}</b></td><td>${esc(u.email)}</td><td>${u.discord ? '@' + esc(u.discord) : '<span class="muted">—</span>'}</td><td class="num">${fmt(u.coins)}</td><td class="num">${fmt(u.earned)}</td></tr>`).join('')}</table></div>` : '<p>Aucun joueur inscrit.</p>'}</div>`;
   }
   function sOrders() {
@@ -665,6 +669,11 @@
     async createCode(f) { const r = await api('/api/staff/codes', 'POST', { eventId: f.eventId, maxUses: f.maxUses, code: f.code }); toast('Code créé : ' + r.code, 'ok'); await refresh(true); },
     async createLot(f, el) { await api('/api/staff/lots', 'POST', f); toast('Lot ajouté', 'ok'); el.reset(); await refresh(true); },
     async saveLot(f, el) { await api('/api/staff/lots/' + el.dataset.id + '/update', 'POST', { ...f, active: f.active === 'on' }); toast('Lot enregistré', 'ok'); await refresh(true); },
+    async resetCoins(f) {
+      if (!confirm('Remettre les coins de TOUS les joueurs à 0 ?')) return;
+      const r = await api('/api/staff/coins/reset', 'POST', { confirm: f.confirm, ranking: f.ranking === 'on' });
+      toast(r.count + ' joueur(s) remis à 0', 'ok'); await refresh(true);
+    },
     async giveCoins(f) { const r = await api('/api/staff/coins', 'POST', f); toast((r.delta >= 0 ? '+' : '') + r.delta + ' coins', 'ok'); await refresh(true); },
     // mini-jeux
     async gCreate(f, el) {
