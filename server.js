@@ -406,6 +406,19 @@ route('POST', '/api/staff/coins', ({ user, body }) => {
   save(); return { ok: true, delta: d };
 }, true);
 
+route('POST', '/api/staff/coins/reset', ({ user, body }) => {
+  if (String(body.confirm || '').trim().toUpperCase() !== 'RESET') bad('Tape RESET pour confirmer.');
+  const all = body.ranking === true || body.ranking === 'on' || body.ranking === '1';
+  let n = 0;
+  for (const u of Object.values(db.users)) {
+    if (u.coins > 0 || (all && u.earned > 0)) n++;
+    u.coins = 0;
+    if (all) u.earned = 0;
+  }
+  log(user.email, 'coins réinitialisés', `${n} joueur(s) remis à 0${all ? ' (classement inclus)' : ''}`);
+  save(); return { ok: true, count: n, ranking: all };
+}, true);
+
 // — Discord OAuth2 (sans bot) : lier un compte / se connecter avec un compte déjà lié —
 route('GET', '/api/discord/login', ({ req, res }) => {
   if (!discord.oauthEnabled) return redirect(res, '/?discord=disabled');
