@@ -153,7 +153,11 @@
     const others = d.events.filter((e) => e.status !== 'live');
     const lobbies = S.games ? S.games.games.filter((g) => g.status === 'lobby' || g.status === 'running') : [];
     const gamesTeaser = lobbies.length ? `<div class="card teaser" data-tab="games"><div><span class="st live">Mini-jeux</span><h2 style="margin-top:8px">${lobbies.length} partie${lobbies.length > 1 ? 's' : ''} ouverte${lobbies.length > 1 ? 's' : ''}</h2><p>${lobbies.map((g) => esc(g.title)).join(' · ')}</p></div><span class="btn red">Jouer →</span></div>` : '';
-    return banner + gamesTeaser + joinCard + `<h3 class="section-t">Programme</h3>` +
+    const openN = lobbies.length;
+    const hero = `<section class="hero"><div class="hero-in"><span class="hero-k">Black Life</span><h1>Joue. Gagne. <em>Domine.</em></h1><p>Events, mini-jeux et lots exclusifs du serveur.</p>
+      <div class="row">${S.me ? '<button class="btn red big" data-tab="games">🎮 Jouer</button>' : '<button class="btn red big" data-act="login">Se connecter</button>'}<button class="btn big" data-tab="shop">🎁 Les lots</button></div></div>
+      <div class="hero-stats">${S.me ? `<div><b>${fmt(S.me.coins)}</b><span>Tes coins</span></div>` : ''}<div><b>${live.length}</b><span>Event${live.length > 1 ? 's' : ''} en direct</span></div><div><b>${openN}</b><span>Partie${openN > 1 ? 's' : ''} ouverte${openN > 1 ? 's' : ''}</span></div></div></section>`;
+    return hero + banner + gamesTeaser + joinCard + `<h3 class="section-t">Programme</h3>` +
       (others.length ? others.map(evCard).join('') : '<div class="card empty">Aucun event pour le moment. Reviens bientôt !</div>');
   }
   function evMeta(e) {
@@ -460,7 +464,7 @@
   function dealScreen(g) {
     const D = g.deal;
     const rules = '<div class="ss-rules"><div><b>🤝 + 🤝</b>Chacun repart avec 50 %</div><div><b>🗡️ + 🤝</b>Le voleur prend tout</div><div><b>🗡️ + 🗡️</b>Personne ne gagne rien</div></div>';
-    const pot = `<div class="ss-pot"><small>Somme en jeu</small><b>💰 ${fmt(D.jackpot)}</b><span>coins</span></div>`;
+    const pot = `<div class="ss-pot"><small>💰 Somme en jeu</small><b>${fmt(D.jackpot)}</b><span>coins</span></div>`;
     if (D.result) {
       const head = { both_steal: '💥 Double trahison', both_share: '🤝 Partage équitable', steal: '🗡️ Trahison !' }[D.result.outcome] || 'Résultat';
       const me = D.result.players.find((p) => p.me);
