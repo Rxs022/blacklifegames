@@ -161,7 +161,8 @@
       <h1>Rejoins une party.<br><em>Gagne des lots.</em></h1>
       <p>Mini-jeux en direct, codes de party et classement. Gagne des coins, puis échange-les contre des récompenses.</p>
       <div class="mh-cta">${S.me ? '<button class="pill white" data-tab="games">Jouer maintenant</button>' : '<button class="pill white" data-act="login">Se connecter</button>'}</div></div>
-      <div class="fan" aria-hidden="true"><div class="fc l"><b>Black’ART</b><small>Dessin</small></div><div class="fc c"><img src="/logo.png" alt=""><b>BLACK LIFE</b><small>Pack event</small></div><div class="fc r"><b>Undercover</b><small>Bluff</small></div></div></section>
+      <div class="orb" aria-hidden="true"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><img class="core" src="/logo.png" alt="">
+        <div class="orbit"><span class="sat" style="--a:0deg"><b>🎨</b></span><span class="sat" style="--a:90deg"><b>🕵️</b></span><span class="sat" style="--a:180deg"><b>🪙</b></span><span class="sat" style="--a:270deg"><b>🏆</b></span></div></div></section>
       <div class="tiles">
         <button class="tile" data-tab="events"><span class="ti">${ICONS.events || ''}</span><h3>Events en direct</h3><em>${live.length ? 'EN DIRECT' : 'AUCUN'}</em><p>${live.length ? live.length + ' event' + (live.length > 1 ? 's' : '') + ' ouvert' + (live.length > 1 ? 's' : '') + ' : entre ton code pour participer.' : 'Aucun event en cours. Reviens au prochain code de party.'}</p></button>
         <button class="tile" data-tab="rank"><span class="ti">${ICONS.rank || ''}</span><h3>Classement</h3><em>${S.me ? esc(mine) : ''}</em><p>Basé sur les coins gagnés : dépenser dans les lots ne te fait pas descendre.</p></button>
@@ -797,4 +798,38 @@
   }
 
   refresh(true);
+})();
+
+/* Fond animé : braises rouges qui montent */
+(function () {
+  const bg = document.getElementById('bg'); if (!bg) return;
+  const cv = document.createElement('canvas'); cv.id = 'fx'; bg.prepend(cv);
+  const ctx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w, h, dpr, P = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const mk = (init) => ({ x: rnd(0, w), y: init ? rnd(0, h) : h + 10, r: rnd(.6, 2.4), vy: rnd(.15, .6), vx: rnd(-.15, .15), ph: rnd(0, 6.28), a: rnd(.25, .9) });
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
+    cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(90, w * h / 16000));
+    while (P.length < n) P.push(mk(true)); P.length = n;
+  }
+  function frame(t) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of P) {
+      p.y -= p.vy; p.x += p.vx + Math.sin(t / 1800 + p.ph) * .25;
+      if (p.y < -10) Object.assign(p, mk(false));
+      const fade = Math.min(1, p.y / (h * .35)), tw = .65 + .35 * Math.sin(t / 600 + p.ph);
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+      const al = p.a * fade * tw;
+      g.addColorStop(0, `rgba(255,90,100,${al})`); g.addColorStop(.35, `rgba(225,29,46,${al * .45})`); g.addColorStop(1, 'rgba(225,29,46,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 5, 0, 6.283); ctx.fill();
+    }
+    if (!still && !document.hidden) requestAnimationFrame(frame);
+  }
+  size(); addEventListener('resize', size);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !still) requestAnimationFrame(frame); });
+  requestAnimationFrame(frame);
 })();
