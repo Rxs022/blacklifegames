@@ -95,7 +95,7 @@
   /* ───────── rendu général ───────── */
   function tabsList() {
     const me = S.me;
-    return [['events', 'Events'], ['games', 'Mini-jeux'], ['rank', 'Classement'], ['shop', 'Lots'], ...(me ? [['profile', 'Mon profil']] : []), ...(me && me.staff ? [['staff', 'Staff']] : [])];
+    return [['events', 'Events'], ['games', 'Mini-jeux'], ['rank', 'Classement'], ...(me ? [['profile', 'Mon profil']] : []), ...(me && me.staff ? [['staff', 'Staff']] : [])];
   }
   function renderChrome() {
     const me = S.me;
@@ -160,13 +160,12 @@
     const hero = `<section class="mh"><div class="mh-in"><span class="mh-k">Les events du serveur Black Life</span>
       <h1>Rejoins une party.<br><em>Gagne des lots.</em></h1>
       <p>Mini-jeux en direct, codes de party et classement. Gagne des coins, puis échange-les contre des récompenses.</p>
-      <div class="mh-cta">${S.me ? '<button class="pill white" data-tab="games">Jouer maintenant</button>' : '<button class="pill white" data-act="login">Se connecter</button>'}<button class="pill ghost" data-tab="shop">Voir les lots</button></div></div>
+      <div class="mh-cta">${S.me ? '<button class="pill white" data-tab="games">Jouer maintenant</button>' : '<button class="pill white" data-act="login">Se connecter</button>'}</div></div>
       <div class="fan" aria-hidden="true"><div class="fc l"><b>Black’ART</b><small>Dessin</small></div><div class="fc c"><img src="/logo.png" alt=""><b>BLACK LIFE</b><small>Pack event</small></div><div class="fc r"><b>Undercover</b><small>Bluff</small></div></div></section>
       <div class="tiles">
         <button class="tile" data-tab="events"><span class="ti">${ICONS.events || ''}</span><h3>Events en direct</h3><em>${live.length ? 'EN DIRECT' : 'AUCUN'}</em><p>${live.length ? live.length + ' event' + (live.length > 1 ? 's' : '') + ' ouvert' + (live.length > 1 ? 's' : '') + ' : entre ton code pour participer.' : 'Aucun event en cours. Reviens au prochain code de party.'}</p></button>
-        <button class="tile" data-tab="games"><span class="ti">${ICONS.games || ''}</span><h3>Mini-jeux</h3><em>${openN} OUVERT${openN > 1 ? 'S' : ''}</em><p>Black’ART, Undercover, À prendre ou à laisser. Gains en coins.</p></button>
         <button class="tile" data-tab="rank"><span class="ti">${ICONS.rank || ''}</span><h3>Classement</h3><em>${S.me ? esc(mine) : ''}</em><p>Basé sur les coins gagnés : dépenser dans les lots ne te fait pas descendre.</p></button>
-        <button class="tile hot" data-tab="shop"><span class="ti">${ICONS.shop || ''}</span><h3>Des lots à gagner</h3><em>${S.me ? fmt(S.me.coins) + ' COINS' : ''}</em><p>Échange tes coins contre des récompenses remises par le staff.</p><span class="pill red sm">Voir la liste</span></button>
+        <button class="tile hot wide" data-tab="games"><span class="ti">${ICONS.games || ''}</span><h3>Mini-jeux</h3><em>${openN} OUVERT${openN > 1 ? 'S' : ''}</em><p>Black’ART, Undercover, À prendre ou à laisser. Gagne des coins en jouant.</p><span class="pill red sm">Jouer</span></button>
       </div>`;
     return hero + banner + gamesTeaser + joinCard + `<h3 class="section-t">Programme</h3>` +
       (others.length ? others.map(evCard).join('') : '<div class="card empty">Aucun event pour le moment. Reviens bientôt !</div>');
