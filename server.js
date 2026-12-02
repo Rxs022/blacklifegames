@@ -467,7 +467,7 @@ route('POST', '/api/staff/coins/reset', ({ user, body }) => {
   save(); return { ok: true, count: n, ranking: all };
 }, true);
 
-// — Discord OAuth2 (sans bot) : lier un compte / se connecter avec un compte déjà lié —
+// — Discord OAuth2 : lier un compte / se connecter avec Discord (le compte est créé s'il n'existe pas) —
 route('GET', '/api/discord/login', ({ req, res }) => {
   if (!discord.oauthEnabled) return redirect(res, '/?discord=disabled');
   rateLimit('oauth:' + clientIp(req), 20, 600e3);
@@ -496,7 +496,20 @@ route('GET', '/api/discord/callback', async ({ req, res, user, url }) => {
     log(user.email, 'discord lié', `${user.pseudo} ↔ ${prof.username} (${prof.id})`);
     save(); res.setHeader('Set-Cookie', clear); return redirect(res, '/?discord=linked');
   }
-  if (!owner) return fail('nolink');
+  if (!owner) {
+    // Aucun compte lié à ce Discord : on en crée un automatiquement à partir du profil Discord.
+    let base = String(prof.globalName || prof.username || '').normalize('NFKC').replace(/[^\p{L}\p{N}_ .-]/gu, '').trim().slice(0, 20);
+    if (base.length < 3) base = ('Joueur' + base).slice(0, 20);
+    let pseudo = base, n = 1;
+    while (Object.values(db.users).some((x) => x.pseudo.toLowerCase() === pseudo.toLowerCase())) {
+      n++; pseudo = base.slice(0, 20 - String(n).length) + n;
+    }
+    const email = `discord-${prof.id}@discord.local`;
+    db.users[email] = { email, pseudo, coins: 0, earned: 0, createdAt: now(), discord: { ...prof, linkedAt: now() } };
+    log(email, 'inscription Discord', `${pseudo} (${prof.id})`);
+    createSession(req, res, email, [clear]);
+    return redirect(res, '/?discord=login');
+  }
   owner.discord = { ...owner.discord, ...prof };
   createSession(req, res, owner.email, [clear]);
   log(owner.email, 'connexion Discord', owner.pseudo); save();
