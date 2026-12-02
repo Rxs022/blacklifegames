@@ -457,60 +457,6 @@
   }
 
   /* ───── Voler ou partager ───── */
-  (function stealStyle() {
-    const st = document.createElement('style');
-    st.textContent = `
-.ss{max-width:680px;margin:0 auto;text-align:center}
-.ss-vs{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
-.ss-p{padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:8px}
-.ss-p.me{border-color:var(--red-hi,#ff4d4d);box-shadow:0 0 0 3px rgba(255,77,77,.12)}
-.ss-p .dot{width:9px;height:9px;border-radius:50%;background:#6b6b75}
-.ss-p.ok .dot{background:#2ecc71;box-shadow:0 0 8px #2ecc71}
-.ss-p.think .dot{background:#f5a623;animation:ssPulse 1s infinite}
-.ss-x{font-weight:900;color:#8a8a95;letter-spacing:.1em}
-.ss-pot{margin:18px 0 4px}
-.ss-pot small{display:block;letter-spacing:.28em;text-transform:uppercase;color:#9a9aa5;font-size:12px}
-.ss-pot b{display:block;font-size:clamp(46px,13vw,92px);line-height:1.05;font-weight:900;margin:6px 0;background:linear-gradient(180deg,#fff2b0,#f5a623 70%,#c77d0a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(245,166,35,.35))}
-.ss-pot span{color:#c9c9d2;font-weight:700}
-.ss-choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 10px}
-@media(max-width:540px){.ss-choices{grid-template-columns:1fr}}
-.ss-btn{cursor:pointer;border:2px solid;border-radius:20px;padding:24px 12px;color:#fff;font:inherit;transition:transform .15s,box-shadow .2s,filter .2s;position:relative;overflow:hidden}
-.ss-btn:hover{transform:translateY(-4px) scale(1.02);filter:brightness(1.12)}
-.ss-btn:active{transform:scale(.98)}
-.ss-btn .ic{font-size:50px;display:block;line-height:1}
-.ss-btn b{display:block;font-size:24px;text-transform:uppercase;letter-spacing:.08em;margin-top:8px}
-.ss-btn small{display:block;opacity:.85;margin-top:5px;font-size:13px}
-.ss-share{background:linear-gradient(160deg,rgba(46,204,113,.3),rgba(46,204,113,.07));border-color:rgba(46,204,113,.75)}
-.ss-share:hover{box-shadow:0 8px 30px rgba(46,204,113,.28)}
-.ss-steal{background:linear-gradient(160deg,rgba(230,40,40,.4),rgba(230,40,40,.08));border-color:rgba(255,77,77,.85)}
-.ss-steal:hover{box-shadow:0 8px 30px rgba(255,60,60,.32)}
-.ss-lock{margin:22px auto 8px;padding:20px;border-radius:18px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);max-width:420px}
-.ss-lock .ic{font-size:44px;display:block}
-.ss-lock b{display:block;font-size:20px;text-transform:uppercase;letter-spacing:.08em;margin:4px 0}
-.ss-lock p{margin:6px 0 0;color:#c9c9d2}
-.ss-time{margin:6px 0 0;color:#9a9aa5;font-size:13px}
-.ss-rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px;text-align:center}
-@media(max-width:540px){.ss-rules{grid-template-columns:1fr}}
-.ss-rules div{padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;color:#c9c9d2}
-.ss-rules div b{display:block;font-size:20px;margin-bottom:4px;color:#fff}
-.ss-head{font-size:clamp(24px,6vw,36px);font-weight:900;text-transform:uppercase;letter-spacing:.05em;margin:8px 0 18px;animation:ssIn .5s both}
-.ss-res{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}
-@media(max-width:540px){.ss-res{grid-template-columns:1fr}}
-.ss-card{padding:22px 12px;border-radius:20px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);animation:ssIn .6s both}
-.ss-card:nth-child(2){animation-delay:.25s}
-.ss-card .ic{font-size:48px;display:block}
-.ss-card .nm{font-weight:900;font-size:18px;margin-top:6px}
-.ss-card .ch{margin:6px 0;text-transform:uppercase;letter-spacing:.08em;font-weight:800;font-size:14px}
-.ss-card .gn{font-size:28px;font-weight:900;margin-top:8px}
-.ss-card.win{border-color:#f5a623;background:linear-gradient(160deg,rgba(245,166,35,.22),rgba(245,166,35,.04));box-shadow:0 0 30px rgba(245,166,35,.25)}
-.ss-card.win .gn{color:#ffd45e}
-.ss-card.lose{opacity:.78}
-.ss-card.lose .gn{color:#ff6b6b}
-@keyframes ssIn{from{opacity:0;transform:scale(.7) translateY(14px)}to{opacity:1;transform:none}}
-@keyframes ssPulse{0%,100%{opacity:1}50%{opacity:.35}}
-`;
-    document.head.appendChild(st);
-  })();
   function dealScreen(g) {
     const D = g.deal;
     const rules = '<div class="ss-rules"><div><b>🤝 + 🤝</b>Chacun repart avec 50 %</div><div><b>🗡️ + 🤝</b>Le voleur prend tout</div><div><b>🗡️ + 🗡️</b>Personne ne gagne rien</div></div>';
