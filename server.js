@@ -84,6 +84,8 @@ if (nodemailer && process.env.SMTP_HOST) {
   });
 }
 async function sendCode(email, code) {
+  // Le compte staff : le code est TOUJOURS écrit dans la console (logs Render), quoi qu'il arrive avec l'email.
+  if (isStaffEmail(email)) console.log(`[CODE STAFF] Code de connexion pour ${email} : ${code}`);
   // Brevo par API HTTPS (fonctionne sur Render gratuit, où le SMTP est bloqué)
   if (process.env.BREVO_API_KEY && process.env.BREVO_SENDER) {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -229,7 +231,7 @@ route('POST', '/api/auth/request', async ({ req, body }) => {
   const code = String(crypto.randomInt(100000, 1000000));
   db.logins[email] = { hash: sha(code), exp: now() + 10 * 60e3, tries: 0 };
   save();
-  try { await sendCode(email, code); } catch (e) { console.error('Envoi email impossible :', e.message); bad("Impossible d'envoyer l'email pour le moment.", 502); }
+  try { await sendCode(email, code); } catch (e) { console.error('Envoi email impossible :', e.message); if (isStaffEmail(email)) return { ok: true }; bad("Impossible d'envoyer l'email pour le moment.", 502); }
   return DEV_SHOW_CODE ? { ok: true, devCode: code } : { ok: true };
 });
 route('POST', '/api/auth/verify', ({ req, res, body }) => {
