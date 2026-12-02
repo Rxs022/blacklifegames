@@ -9,6 +9,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 let nodemailer = null;
 try { nodemailer = require('nodemailer'); } catch { /* optionnel */ }
@@ -32,11 +33,58 @@ const db = load();
 db.settings = db.settings || {};
 db.gameHistory = db.gameHistory || [];
 function save() {
-  fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db));
-  fs.renameSync(tmp, DATA_FILE);
+  try {
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    const tmp = DATA_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(db));
+    fs.renameSync(tmp, DATA_FILE);
+  } catch (e) { console.error('Sauvegarde fichier impossible :', e.message); }
+  pushSoon();
 }
+
+/* ───────────── stockage persistant (Upstash Redis, gratuit) ─────────────
+ * Sur Render gratuit le disque est effacé à chaque veille / redéploiement : comptes, coins
+ * et connexions (sessions) disparaîtraient. Avec UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN,
+ * la base est aussi copiée là-bas (compressée) et rechargée au démarrage. */
+const REMOTE_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
+const REMOTE_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const REMOTE_KEY = process.env.UPSTASH_KEY || 'blacklife:db';
+const REMOTE_ON = !!(REMOTE_URL && REMOTE_TOKEN);
+async function remoteCmd(cmd) {
+  const r = await fetch(REMOTE_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + REMOTE_TOKEN, 'content-type': 'application/json' }, body: JSON.stringify(cmd) });
+  if (!r.ok) throw new Error('Upstash ' + r.status + ' ' + (await r.text()).slice(0, 150));
+  return (await r.json()).result;
+}
+async function pushRemote() {
+  if (!REMOTE_ON) return;
+  try {
+    const packed = zlib.gzipSync(JSON.stringify(db)).toString('base64');
+    if (packed.length > 900e3) console.error('⚠ Base proche de la limite Upstash (' + Math.round(packed.length / 1024) + ' Ko).');
+    await remoteCmd(['SET', REMOTE_KEY, packed]);
+  } catch (e) { console.error('Sauvegarde distante impossible :', e.message); }
+}
+let pushTimer = null;
+function pushSoon() {
+  if (!REMOTE_ON || pushTimer) return;
+  pushTimer = setTimeout(() => { pushTimer = null; pushRemote(); }, 1500);
+}
+async function restoreRemote() {
+  if (!REMOTE_ON) return;
+  try {
+    const packed = await remoteCmd(['GET', REMOTE_KEY]);
+    if (!packed) { console.log('Stockage distant : vide, première sauvegarde au premier changement.'); return; }
+    const data = JSON.parse(zlib.gunzipSync(Buffer.from(packed, 'base64')).toString('utf8'));
+    for (const k of Object.keys(db)) delete db[k];
+    Object.assign(db, data);
+    db.users = db.users || {}; db.events = db.events || []; db.codes = db.codes || []; db.lots = db.lots || [];
+    db.redemptions = db.redemptions || []; db.sessions = db.sessions || {}; db.logins = db.logins || {};
+    db.logs = db.logs || []; db.seq = db.seq || 1; db.settings = db.settings || {}; db.gameHistory = db.gameHistory || [];
+    console.log('Stockage distant : base restaurée (' + Object.keys(db.users).length + ' joueur(s)).');
+  } catch (e) { console.error('Restauration distante impossible :', e.message); }
+}
+async function flushAndExit() { if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; } await pushRemote(); process.exit(0); }
+process.on('SIGTERM', flushAndExit);
+process.on('SIGINT', flushAndExit);
 const nid = () => String(db.seq++);
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const now = () => Date.now();
@@ -590,8 +638,9 @@ function openStream(req, res) {
   const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch { /* */ } }, 25000);
   req.on('close', () => { clearInterval(ping); streams.delete(c); if (c.email) games.setPresence(c.email, -1); });
 }
-server.listen(PORT, () => {
+restoreRemote().then(() => server.listen(PORT, () => {
   console.log(`Black Life : http://localhost:${PORT}`);
+  console.log(`Stockage : ${REMOTE_ON ? 'persistant (Upstash)' : 'fichier local (effacé par Render gratuit : comptes et connexions perdus au redémarrage)'}`);
   console.log(`Staff : ${STAFF_EMAIL} | Emails : ${transporter ? 'SMTP configuré' : 'MODE DEV (les codes s’affichent dans cette console)'}`);
   console.log(`Discord OAuth2 : ${discord.oauthEnabled ? 'activé (' + discord.redirectUri + ')' : 'désactivé (DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET / DISCORD_REDIRECT_URI manquants)'} | Webhook : ${discord.publicWebhook().configured ? 'configuré' : 'non configuré'}`);
-});
+}));
