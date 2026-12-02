@@ -216,16 +216,16 @@
   }
 
   /* ═════════════ MINI-JEUX (joueurs) ═════════════ */
-  const GAME_ICON = { art: '🎨', undercover: '🕵️', deal: '💼' };
+  const GAME_ICON = { art: '🎨', undercover: '🕵️', deal: '💰' };
   const GAME_DESC = {
     art: 'Un mot, 80 secondes, ton plus beau coup de crayon. Les joueurs votent pour le meilleur dessin.',
     undercover: 'Civils contre Undercovers (et Mr. White). Donne un indice, démasque les imposteurs.',
-    deal: 'Choisis ta boîte, ouvre les autres, et affronte le banquier : à prendre ou à laisser ?'
+    deal: 'Une somme en jeu, deux joueurs, un choix secret : voler ou partager ?'
   };
   const PHASES = {
     art: { lobby: 'Salon d’attente', intro: 'Nouvelle manche', draw: 'À vos crayons !', collect: 'Ramassage des dessins', vote: 'Vote', reveal: 'Résultats de la manche', end: 'Terminé' },
     undercover: { lobby: 'Salon d’attente', reveal: 'Découvre ton mot', clues: 'Tour des indices', vote: 'Vote', elim: 'Élimination', mrwhite: 'Mr. White tente sa chance', end: 'Terminé' },
-    deal: { lobby: 'Salon d’attente', play: 'En jeu', end: 'Terminé' }
+    deal: { lobby: 'Salon d’attente', play: 'Fais ton choix', end: 'Terminé' }
   };
   const ROLE = { civil: 'Civil', undercover: 'Undercover', mrwhite: 'Mr. White' };
 
@@ -251,7 +251,7 @@
   function gameConfigLine(g) {
     if (g.type === 'art') return `${g.rounds} manches · ${esc(g.theme)}`;
     if (g.type === 'undercover') return `${g.maxPlayers} joueurs · ${esc(g.theme)}`;
-    return `Gros lot ${fmt(g.jackpot)} coins`;
+    return `${fmt(g.jackpot)} coins en jeu`;
   }
   function gameCard(g) {
     const n = g.players.filter((p) => !p.left).length;
@@ -276,12 +276,12 @@
   function lobbyScreen(g) {
     const n = g.players.length;
     const hint = g.type === 'undercover' ? (n < g.maxPlayers ? `La partie démarre ${g.uc && g.uc.autoStart ? 'automatiquement ' : ''}quand ${g.maxPlayers} joueurs sont présents (ou quand le staff la lance).` : 'Lancement…')
-      : g.type === 'art' ? 'Le staff lance la partie dès que tout le monde est là (2 joueurs minimum).' : 'Le staff lance la partie dès que les candidats sont prêts.';
+      : g.type === 'art' ? 'Le staff lance la partie dès que tout le monde est là (2 joueurs minimum).' : 'Le staff lance la partie dès que les 2 joueurs sont là.';
     return `<div class="card lobby"><div class="lobby-players">${Array.from({ length: g.maxPlayers }, (_, i) => { const p = g.players[i]; return p ? `<div class="seat on ${p.me ? 'me' : ''}"><span class="av ph">${esc(p.pseudo[0].toUpperCase())}</span><b>${esc(p.pseudo)}</b><small>${p.online ? 'en ligne' : 'hors ligne'}${p.discord ? ' · Discord ✔' : ''}</small></div>` : '<div class="seat"><span class="av ph">?</span><small>Place libre</small></div>'; }).join('')}</div>
       <p class="center muted" style="margin-top:14px"><span class="spinner"></span> ${hint}</p>
       ${g.type === 'art' && g.art ? `<div class="rewards center-row">${g.art.rewards.map((r, i) => r ? `<span class="rw">${MEDAL[i]} ${fmt(r)} coins</span>` : '').join('')}</div>` : ''}
       ${g.type === 'undercover' && g.uc ? `<div class="rewards center-row"><span class="rw">🏆 ${fmt(g.uc.reward)} coins par gagnant</span></div>` : ''}
-      ${g.type === 'deal' ? `<div class="rewards center-row"><span class="rw">💰 Jusqu’à ${fmt(g.jackpot)} coins</span></div>` : ''}</div>`;
+      ${g.type === 'deal' ? `<div class="rewards center-row"><span class="rw">💰 ${fmt(g.jackpot)} coins en jeu</span></div>` : ''}</div>`;
   }
   function resultsBox(g) {
     if (!g.results) return '';
@@ -456,33 +456,23 @@
     return `${secret}<div class="g-grid"><div>${panel}${players}</div>${clues}</div>`;
   }
 
-  /* ───── À prendre ou à laisser ───── */
+  /* ───── Voler ou partager ───── */
   function dealScreen(g) {
     const D = g.deal;
-    return `<div class="deal-wrap n${D.boards.length}">${D.boards.map((b) => dealBoard(g, b)).join('')}</div>`;
-  }
-  function dealBoard(g, b) {
-    if (b.phase === 'wait') return `<div class="card deal">${esc(b.pseudo)}…</div>`;
-    const mine = b.me && g.status === 'running';
-    const clickable = mine && (b.phase === 'pick' || b.phase === 'open');
-    const half = Math.ceil(b.board.length / 2);
-    const col = (arr) => arr.map((x) => `<div class="val ${x.out ? 'out' : ''} ${x.v >= g.deal.jackpot * 0.1 ? 'hi' : ''}">${fmt(x.v)}</div>`).join('');
-    const boxes = b.boxes.map((x) => {
-      const cls = x.own ? 'own' : x.opened ? 'opened' : '';
-      const act = clickable && !x.opened && (b.phase === 'pick' || !x.own) ? `data-act="dealBox" data-id="${g.id}" data-n="${x.n - 1}"` : '';
-      return `<button class="dbox ${cls} ${act ? 'can' : ''}" ${act} ${act ? '' : 'tabindex="-1"'}><span class="n">${x.n}</span>${x.value !== null ? `<span class="v">${fmt(x.value)}</span>` : ''}</button>`;
-    }).join('');
-    let action = '';
-    if (b.phase === 'pick') action = mine ? `<div class="deal-msg">Choisis <b>ta boîte</b> : elle restera fermée jusqu’à la fin. ${timer(b.deadline)}</div>` : `<div class="deal-msg">${esc(b.pseudo)} choisit sa boîte… ${timer(b.deadline)}</div>`;
-    else if (b.phase === 'open') action = `<div class="deal-msg">${mine ? 'Ouvre encore' : esc(b.pseudo) + ' doit ouvrir encore'} <b>${b.toOpen}</b> boîte${b.toOpen > 1 ? 's' : ''} avant l’appel du banquier. ${timer(b.deadline)}</div>`;
-    else if (b.phase === 'offer') action = `<div class="banker"><div class="ring">📞</div><small>Le banquier propose</small><div class="offer">${fmt(b.offer)} <span>coins</span></div>
-      ${mine ? `<div class="row center-row"><button class="btn red big" data-act="dealAnswer" data-id="${g.id}" data-accept="1">Voler</button><button class="btn big" data-act="dealAnswer" data-id="${g.id}" data-accept="0">Partager</button></div>` : `<p class="muted">${esc(b.pseudo)} réfléchit…</p>`}<p class="muted small">${timer(b.deadline)} (sans réponse : « partager »)</p></div>`;
-    else if (b.phase === 'final') action = `<div class="banker final"><small>Dernière décision</small><p>Il reste ta boîte <b>n°${b.own + 1}</b> et la boîte <b>n°${b.other + 1}</b>.</p>
-      ${mine ? `<div class="row center-row"><button class="btn red big" data-act="dealFinal" data-id="${g.id}" data-swap="0">Garder la n°${b.own + 1}</button><button class="btn big" data-act="dealFinal" data-id="${g.id}" data-swap="1">Échanger pour la n°${b.other + 1}</button></div>` : `<p class="muted">${esc(b.pseudo)} hésite…</p>`}<p class="muted small">${timer(b.deadline)}</p></div>`;
-    else if (b.phase === 'done') action = `<div class="banker done"><small>Gain final</small><div class="offer">${fmt(b.gain)} <span>coins</span></div><p class="muted">${esc(b.outcome || '')}${b.ownValue !== null ? ` · sa boîte contenait <b>${fmt(b.ownValue)}</b>` : ''}</p></div>`;
-    return `<div class="card deal ${b.me ? 'mine' : ''}"><div class="deal-h"><b>${esc(b.pseudo)}${b.me ? ' (toi)' : ''}</b><span class="muted small">${b.left ? 'a abandonné' : b.online ? 'en ligne' : 'hors ligne'} · offre ${Math.min(b.round + 1, g.deal.rounds)}/${g.deal.rounds}</span></div>
-      <div class="deal-board"><div class="vals">${col(b.board.slice(0, half))}</div><div class="boxes">${boxes}</div><div class="vals">${col(b.board.slice(half))}</div></div>
-      ${action}${b.offers.length ? `<div class="offers">Offres : ${b.offers.map((o) => fmt(o)).join(' → ')}</div>` : ''}</div>`;
+    const rules = '<p class="muted small" style="margin-top:14px">Les deux volent : tout est perdu · Les deux partagent : 50 % chacun · Un seul vole : il prend tout.</p>';
+    if (D.result) {
+      return `<div class="card center"><h2>💰 ${fmt(D.jackpot)} coins</h2><div class="row center-row">${D.result.players.map((p) => `<div class="card" style="min-width:190px;text-align:center"><b>${esc(p.pseudo)}${p.me ? ' (toi)' : ''}</b><div class="phase" style="margin:10px 0">${p.choice === 'steal' ? '🗡️ A volé' : '🤝 A partagé'}</div><div>${p.gain > 0 ? '+' + fmt(p.gain) + ' coins' : '0 coin'}</div></div>`).join('')}</div></div>`;
+    }
+    const meP = D.players.find((p) => p.me);
+    if (!meP) {
+      return `<div class="card center"><h2>💰 ${fmt(D.jackpot)} coins en jeu</h2><p class="muted">Chaque joueur choisit en secret…</p><div class="row center-row">${D.players.map((p) => `<span class="chip ${p.chosen ? 'on' : ''}">${esc(p.pseudo)} : ${p.chosen ? 'a choisi ✔' : 'réfléchit…'}</span>`).join('')}</div>${rules}</div>`;
+    }
+    const mine = D.me && D.me.choice;
+    const other = D.players.find((p) => !p.me);
+    const body = mine
+      ? `<p>Ton choix : <b>${mine === 'steal' ? 'Voler' : 'Partager'}</b></p><p class="muted"><span class="spinner"></span> ${other ? esc(other.pseudo) + (other.chosen ? ' a choisi, résultat…' : ' réfléchit…') : ''}</p>`
+      : `<div class="row center-row"><button class="btn red big" data-act="dealChoose" data-id="${g.id}" data-choice="steal">Voler</button><button class="btn big" data-act="dealChoose" data-id="${g.id}" data-choice="share">Partager</button></div><p class="muted small">${timer(g.deadline)} (sans réponse : « partager »)</p>`;
+    return `<div class="card center"><h2>💰 ${fmt(D.jackpot)} coins en jeu</h2>${body}${rules}</div>`;
   }
 
   /* ═════════════ STAFF ═════════════ */
@@ -536,9 +526,8 @@
         <label class="f">Coins par gagnant</label><input type="number" name="reward" min="0" value="1000">
         <label class="chk"><input type="checkbox" name="autoStart" checked> Lancer automatiquement quand le salon est complet</label>
         ${discordOpt}<div class="row"><button class="btn red" type="submit">Ouvrir le salon</button></div></form>
-      <form class="card gform t-deal" data-form="gCreate" data-id="deal"><div class="gf-h"><span>💼</span><h2>À prendre ou à laisser</h2></div><p class="small">16 boîtes, 5 offres du banquier, 1 ou 2 candidats en simultané.</p>
-        <div class="grid2"><div><label class="f">Candidats</label><select name="maxPlayers"><option value="1">1 joueur</option><option value="2" selected>2 joueurs</option></select></div>
-        <div><label class="f">Gros lot (coins)</label><input type="number" name="jackpot" min="100" max="1000000" value="5000"></div></div>
+      <form class="card gform t-deal" data-form="gCreate" data-id="deal"><div class="gf-h"><span>💰</span><h2>Voler ou partager</h2></div><p class="small">2 joueurs, un choix secret chacun. Deux voleurs : tout perdu. Deux partageurs : 50 % chacun. Un seul voleur : il prend tout.</p>
+        <div><label class="f">Somme en jeu (coins)</label><input type="number" name="jackpot" min="2" max="1000000" value="1000" required></div>
         ${discordOpt}<div class="row"><button class="btn red" type="submit">Ouvrir le salon</button></div></form></div>`;
     const list = G ? G.games : [];
     const ctrl = list.length ? list.map(sGameCard).join('') : '<div class="card empty">Aucune partie. Ouvre un salon ci-dessus : il apparaît instantanément dans l’onglet Mini-jeux des joueurs.</div>';
@@ -744,19 +733,11 @@
     async artVote(el) { const g = myGame(); if (!g) return; await gAct(g.id, 'vote', { target: Number(el.dataset.idx) }); toast('Vote enregistré', 'ok'); },
     ucToggle() { S.ucShow = !S.ucShow; const c = $('.uc-secret'); if (c) c.classList.toggle('show', S.ucShow); },
     async ucVote(el) { const g = myGame(); if (!g) return; await gAct(g.id, 'vote', { target: Number(el.dataset.idx) }); },
-    async dealBox(el) {
-      const g = S.games.games.find((x) => x.id === el.dataset.id); const b = g && g.deal.boards.find((x) => x.me);
-      if (!b) return;
-      if (b.phase === 'pick' && !confirm(`Garder la boîte n°${Number(el.dataset.n) + 1} jusqu’à la fin ?`)) return;
-      el.classList.add('opening');
-      await gAct(g.id, b.phase === 'pick' ? 'pick' : 'open', { box: Number(el.dataset.n) });
-    },
-    async dealAnswer(el) {
-      const accept = el.dataset.accept === '1';
-      if (accept && !confirm('Accepter l’offre du banquier ? C’est définitif.')) return;
-      await gAct(el.dataset.id, 'answer', { accept });
-    },
-    async dealFinal(el) { await gAct(el.dataset.id, 'final', { swap: el.dataset.swap === '1' }); }
+    async dealChoose(el) {
+      const choice = el.dataset.choice;
+      if (!confirm(`Valider « ${choice === 'steal' ? 'Voler' : 'Partager'} » ? C’est définitif.`)) return;
+      await gAct(el.dataset.id, 'choose', { choice });
+    }
   };
   document.addEventListener('click', async (e) => {
     const tab = e.target.closest('[data-tab]');
