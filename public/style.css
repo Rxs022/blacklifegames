@@ -622,3 +622,5 @@ header::after{display:none}
 }
 @media(max-width:560px){.tiles{grid-template-columns:1fr}.fc{width:122px;height:178px}.fc.c{width:140px;height:196px;margin-left:-70px}.brand-t{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.fc.c{animation:none}}
+
+.tile.wide{grid-column:1/-1}
