@@ -207,7 +207,7 @@
   function profileTab() {
     const me = S.me, d = S.data; if (!me) return '';
     const RS = { pending: 'En attente', delivered: 'Livré', refunded: 'Remboursé' };
-    return `<div class="card"><h2>${esc(me.pseudo)}</h2><p>${esc(me.email)}</p>
+    return `<div class="card"><h2>${esc(me.pseudo)}</h2><p>${me.guest ? 'Compte invité (sans email)' : esc(me.email)}</p>
       <div class="stats"><div class="stat"><b>${fmt(me.coins)}</b><span>Coins</span></div><div class="stat"><b>${fmt(me.earned)}</b><span>Coins gagnés</span></div><div class="stat"><b>${d.myRank ? '#' + d.myRank : '—'}</b><span>Classement</span></div><div class="stat"><b>${fmt(me.gamesWon)}</b><span>Victoires mini-jeux</span></div></div>
       <form data-form="pseudo" class="row" style="margin-top:16px"><input name="pseudo" value="${esc(me.pseudo)}" maxlength="20" style="flex:1 1 200px;width:auto" required><button class="btn" type="submit">Changer de pseudo</button></form>
       <div class="row"><button class="btn danger" data-act="logout">Se déconnecter</button></div></div>
@@ -623,7 +623,11 @@
       <h2>Connexion</h2>
       ${S.step === 1 ? `<p>Entre ton email : on t’envoie un code à 6 chiffres.</p>
         <form data-form="loginReq"><label class="f">Email</label><input type="email" name="email" value="${esc(S.email)}" required autofocus autocomplete="email">
-        <div class="row"><button class="btn red" type="submit">Recevoir le code</button><button class="btn" type="button" data-act="closeModal">Annuler</button></div></form>${discordBtn}`
+        <div class="row"><button class="btn red" type="submit">Recevoir le code</button><button class="btn" type="button" data-act="closeModal">Annuler</button></div></form>
+        <div class="or"><span>ou</span></div>
+        <form data-form="guest"><label class="f">Jouer juste avec un pseudo</label><input name="pseudo" maxlength="20" placeholder="3 à 20 caractères" required autocomplete="nickname">
+        <div class="row"><button class="btn" type="submit">Continuer avec un pseudo</button></div>
+        <p class="small muted">Sans email, ton compte reste lié à cet appareil : si tu vides tes cookies ou changes d’appareil, tu le perds.</p></form>${discordBtn}`
       : `<p>Code envoyé à <b style="color:#fff">${esc(S.email)}</b>. Vérifie aussi tes spams.</p>
         <form data-form="loginVer"><label class="f">Code à 6 chiffres</label><input name="code" inputmode="numeric" maxlength="6" required autofocus autocomplete="one-time-code" style="letter-spacing:.4em;text-align:center;font-size:20px;font-weight:800">
         <label class="f">Pseudo (seulement à ta première connexion)</label><input name="pseudo" maxlength="20" placeholder="3 à 20 caractères">
@@ -638,6 +642,10 @@
       S.email = String(f.email).trim().toLowerCase();
       const r = await api('/api/auth/request', 'POST', { email: S.email });
       S.step = 2; renderModal(); toast(r.devCode ? 'Mode dev — code : ' + r.devCode : 'Code envoyé par email', 'ok');
+    },
+    async guest(f) {
+      await api('/api/auth/guest', 'POST', { pseudo: f.pseudo });
+      S.modal = false; S.step = 1; toast('Connecté !', 'ok'); await refresh(true);
     },
     async loginVer(f) {
       await api('/api/auth/verify', 'POST', { email: S.email, code: f.code, pseudo: f.pseudo });
