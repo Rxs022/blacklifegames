@@ -457,22 +457,85 @@
   }
 
   /* ───── Voler ou partager ───── */
+  (function stealStyle() {
+    const st = document.createElement('style');
+    st.textContent = `
+.ss{max-width:680px;margin:0 auto;text-align:center}
+.ss-vs{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.ss-p{padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.ss-p.me{border-color:var(--red-hi,#ff4d4d);box-shadow:0 0 0 3px rgba(255,77,77,.12)}
+.ss-p .dot{width:9px;height:9px;border-radius:50%;background:#6b6b75}
+.ss-p.ok .dot{background:#2ecc71;box-shadow:0 0 8px #2ecc71}
+.ss-p.think .dot{background:#f5a623;animation:ssPulse 1s infinite}
+.ss-x{font-weight:900;color:#8a8a95;letter-spacing:.1em}
+.ss-pot{margin:18px 0 4px}
+.ss-pot small{display:block;letter-spacing:.28em;text-transform:uppercase;color:#9a9aa5;font-size:12px}
+.ss-pot b{display:block;font-size:clamp(46px,13vw,92px);line-height:1.05;font-weight:900;margin:6px 0;background:linear-gradient(180deg,#fff2b0,#f5a623 70%,#c77d0a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(245,166,35,.35))}
+.ss-pot span{color:#c9c9d2;font-weight:700}
+.ss-choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 10px}
+@media(max-width:540px){.ss-choices{grid-template-columns:1fr}}
+.ss-btn{cursor:pointer;border:2px solid;border-radius:20px;padding:24px 12px;color:#fff;font:inherit;transition:transform .15s,box-shadow .2s,filter .2s;position:relative;overflow:hidden}
+.ss-btn:hover{transform:translateY(-4px) scale(1.02);filter:brightness(1.12)}
+.ss-btn:active{transform:scale(.98)}
+.ss-btn .ic{font-size:50px;display:block;line-height:1}
+.ss-btn b{display:block;font-size:24px;text-transform:uppercase;letter-spacing:.08em;margin-top:8px}
+.ss-btn small{display:block;opacity:.85;margin-top:5px;font-size:13px}
+.ss-share{background:linear-gradient(160deg,rgba(46,204,113,.3),rgba(46,204,113,.07));border-color:rgba(46,204,113,.75)}
+.ss-share:hover{box-shadow:0 8px 30px rgba(46,204,113,.28)}
+.ss-steal{background:linear-gradient(160deg,rgba(230,40,40,.4),rgba(230,40,40,.08));border-color:rgba(255,77,77,.85)}
+.ss-steal:hover{box-shadow:0 8px 30px rgba(255,60,60,.32)}
+.ss-lock{margin:22px auto 8px;padding:20px;border-radius:18px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);max-width:420px}
+.ss-lock .ic{font-size:44px;display:block}
+.ss-lock b{display:block;font-size:20px;text-transform:uppercase;letter-spacing:.08em;margin:4px 0}
+.ss-lock p{margin:6px 0 0;color:#c9c9d2}
+.ss-time{margin:6px 0 0;color:#9a9aa5;font-size:13px}
+.ss-rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px;text-align:center}
+@media(max-width:540px){.ss-rules{grid-template-columns:1fr}}
+.ss-rules div{padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;color:#c9c9d2}
+.ss-rules div b{display:block;font-size:20px;margin-bottom:4px;color:#fff}
+.ss-head{font-size:clamp(24px,6vw,36px);font-weight:900;text-transform:uppercase;letter-spacing:.05em;margin:8px 0 18px;animation:ssIn .5s both}
+.ss-res{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}
+@media(max-width:540px){.ss-res{grid-template-columns:1fr}}
+.ss-card{padding:22px 12px;border-radius:20px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);animation:ssIn .6s both}
+.ss-card:nth-child(2){animation-delay:.25s}
+.ss-card .ic{font-size:48px;display:block}
+.ss-card .nm{font-weight:900;font-size:18px;margin-top:6px}
+.ss-card .ch{margin:6px 0;text-transform:uppercase;letter-spacing:.08em;font-weight:800;font-size:14px}
+.ss-card .gn{font-size:28px;font-weight:900;margin-top:8px}
+.ss-card.win{border-color:#f5a623;background:linear-gradient(160deg,rgba(245,166,35,.22),rgba(245,166,35,.04));box-shadow:0 0 30px rgba(245,166,35,.25)}
+.ss-card.win .gn{color:#ffd45e}
+.ss-card.lose{opacity:.78}
+.ss-card.lose .gn{color:#ff6b6b}
+@keyframes ssIn{from{opacity:0;transform:scale(.7) translateY(14px)}to{opacity:1;transform:none}}
+@keyframes ssPulse{0%,100%{opacity:1}50%{opacity:.35}}
+`;
+    document.head.appendChild(st);
+  })();
   function dealScreen(g) {
     const D = g.deal;
-    const rules = '<p class="muted small" style="margin-top:14px">Les deux volent : tout est perdu · Les deux partagent : 50 % chacun · Un seul vole : il prend tout.</p>';
+    const rules = '<div class="ss-rules"><div><b>🤝 + 🤝</b>Chacun repart avec 50 %</div><div><b>🗡️ + 🤝</b>Le voleur prend tout</div><div><b>🗡️ + 🗡️</b>Personne ne gagne rien</div></div>';
+    const pot = `<div class="ss-pot"><small>Somme en jeu</small><b>💰 ${fmt(D.jackpot)}</b><span>coins</span></div>`;
     if (D.result) {
-      return `<div class="card center"><h2>💰 ${fmt(D.jackpot)} coins</h2><div class="row center-row">${D.result.players.map((p) => `<div class="card" style="min-width:190px;text-align:center"><b>${esc(p.pseudo)}${p.me ? ' (toi)' : ''}</b><div class="phase" style="margin:10px 0">${p.choice === 'steal' ? '🗡️ A volé' : '🤝 A partagé'}</div><div>${p.gain > 0 ? '+' + fmt(p.gain) + ' coins' : '0 coin'}</div></div>`).join('')}</div></div>`;
+      const head = { both_steal: '💥 Double trahison', both_share: '🤝 Partage équitable', steal: '🗡️ Trahison !' }[D.result.outcome] || 'Résultat';
+      const me = D.result.players.find((p) => p.me);
+      const sub = me ? (me.gain > 0 ? `<p class="ss-time" style="font-size:16px;color:#ffd45e">Tu remportes ${fmt(me.gain)} coins !</p>` : '<p class="ss-time" style="font-size:16px">Tu repars les mains vides.</p>') : '';
+      return `<div class="card ss"><div class="ss-head">${head}</div>${sub}
+        <div class="ss-res">${D.result.players.map((p) => `<div class="ss-card ${p.gain > 0 ? 'win' : 'lose'}"><span class="ic">${p.choice === 'steal' ? '🗡️' : '🤝'}</span><div class="nm">${esc(p.pseudo)}${p.me ? ' (toi)' : ''}</div><div class="ch">${p.choice === 'steal' ? 'A volé' : 'A partagé'}</div><div class="gn">${p.gain > 0 ? '+' + fmt(p.gain) : '0'}</div></div>`).join('')}</div></div>`;
     }
+    const pill = (p) => `<span class="ss-p ${p.me ? 'me' : ''} ${p.chosen ? 'ok' : 'think'}"><i class="dot"></i>${esc(p.pseudo)}${p.me ? ' (toi)' : ''}</span>`;
+    const vs = `<div class="ss-vs">${D.players.map(pill).join('<span class="ss-x">VS</span>')}</div>`;
     const meP = D.players.find((p) => p.me);
     if (!meP) {
-      return `<div class="card center"><h2>💰 ${fmt(D.jackpot)} coins en jeu</h2><p class="muted">Chaque joueur choisit en secret…</p><div class="row center-row">${D.players.map((p) => `<span class="chip ${p.chosen ? 'on' : ''}">${esc(p.pseudo)} : ${p.chosen ? 'a choisi ✔' : 'réfléchit…'}</span>`).join('')}</div>${rules}</div>`;
+      return `<div class="card ss">${vs}${pot}<p class="ss-time">Chaque joueur choisit en secret… ${timer(g.deadline)}</p>${rules}</div>`;
     }
     const mine = D.me && D.me.choice;
     const other = D.players.find((p) => !p.me);
     const body = mine
-      ? `<p>Ton choix : <b>${mine === 'steal' ? 'Voler' : 'Partager'}</b></p><p class="muted"><span class="spinner"></span> ${other ? esc(other.pseudo) + (other.chosen ? ' a choisi, résultat…' : ' réfléchit…') : ''}</p>`
-      : `<div class="row center-row"><button class="btn red big" data-act="dealChoose" data-id="${g.id}" data-choice="steal">Voler</button><button class="btn big" data-act="dealChoose" data-id="${g.id}" data-choice="share">Partager</button></div><p class="muted small">${timer(g.deadline)} (sans réponse : « partager »)</p>`;
-    return `<div class="card center"><h2>💰 ${fmt(D.jackpot)} coins en jeu</h2>${body}${rules}</div>`;
+      ? `<div class="ss-lock"><span class="ic">${mine === 'steal' ? '🗡️' : '🤝'}</span><b>${mine === 'steal' ? 'Tu as choisi de voler' : 'Tu as choisi de partager'}</b><p><span class="spinner"></span> ${other ? esc(other.pseudo) + (other.chosen ? ' a choisi : révélation…' : ' réfléchit encore…') : ''}</p></div>`
+      : `<div class="ss-choices"><button class="ss-btn ss-share" data-act="dealChoose" data-id="${g.id}" data-choice="share"><span class="ic">🤝</span><b>Partager</b><small>50 % chacun si l’autre partage aussi</small></button>
+        <button class="ss-btn ss-steal" data-act="dealChoose" data-id="${g.id}" data-choice="steal"><span class="ic">🗡️</span><b>Voler</b><small>Tout pour toi… ou rien si l’autre vole aussi</small></button></div>
+        <p class="ss-time">Choix secret et définitif · ${timer(g.deadline)} (sans réponse : « partager »)</p>`;
+    return `<div class="card ss">${vs}${pot}${body}${rules}</div>`;
   }
 
   /* ═════════════ STAFF ═════════════ */
