@@ -1,0 +1,14 @@
+{
+  "name": "black-life",
+  "version": "1.0.0",
+  "description": "Site événementiel du serveur Black Life",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "nodemailer": "^10.6.2"
+  }
+}
