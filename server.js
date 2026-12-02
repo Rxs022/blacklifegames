@@ -84,6 +84,21 @@ if (nodemailer && process.env.SMTP_HOST) {
   });
 }
 async function sendCode(email, code) {
+  // Brevo par API HTTPS (fonctionne sur Render gratuit, où le SMTP est bloqué)
+  if (process.env.BREVO_API_KEY && process.env.BREVO_SENDER) {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: process.env.BREVO_SENDER_NAME || 'Black Life', email: process.env.BREVO_SENDER },
+        to: [{ email }],
+        subject: 'Black Life — ton code de connexion',
+        textContent: `Ton code de connexion Black Life : ${code}\nIl expire dans 10 minutes. Si ce n'est pas toi, ignore ce message.`
+      })
+    });
+    if (!r.ok) throw new Error('Brevo ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    return;
+  }
   if (!transporter) { console.log(`[DEV] Code de connexion pour ${email} : ${code}`); return; }
   await transporter.sendMail({
     from: process.env.SMTP_FROM || process.env.SMTP_USER,
@@ -130,7 +145,7 @@ function redirect(res, location) {
 
 /* ───────────── logique métier ───────────── */
 const pubDiscord = (d) => d ? { id: d.id, username: d.username, globalName: d.globalName || null, avatar: d.avatar ? `https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png?size=64` : null, linkedAt: d.linkedAt } : null;
-const pubUser = (u) => u && ({ email: u.email, pseudo: u.pseudo, coins: u.coins, earned: u.earned, staff: isStaffEmail(u.email), discord: pubDiscord(u.discord), gamesPlayed: u.gamesPlayed || 0, gamesWon: u.gamesWon || 0 });
+const pubUser = (u) => u && ({ email: u.email, pseudo: u.pseudo, coins: u.coins, earned: u.earned, staff: isStaffEmail(u.email), guest: !!u.guest, discord: pubDiscord(u.discord), gamesPlayed: u.gamesPlayed || 0, gamesWon: u.gamesWon || 0 });
 function addCoins(u, amount, by, reason) {
   const before = u.coins;
   u.coins = Math.max(0, u.coins + amount);
@@ -236,6 +251,17 @@ route('POST', '/api/auth/verify', ({ req, res, body }) => {
     u = db.users[email] = { email, pseudo, coins: 0, earned: 0, createdAt: now() };
     log(email, 'inscription', pseudo);
   }
+  createSession(req, res, email);
+  return { ok: true, me: pubUser(u) };
+});
+route('POST', '/api/auth/guest', ({ req, res, body }) => {
+  rateLimit('guest:' + clientIp(req), 20, 3600e3);
+  const pseudo = String(body.pseudo || '').trim();
+  if (!PSEUDO_RE.test(pseudo)) bad('Pseudo invalide (3 à 20 caractères : lettres, chiffres, _ . -).');
+  if (Object.values(db.users).some((x) => x.pseudo.toLowerCase() === pseudo.toLowerCase())) bad('Ce pseudo est déjà pris.');
+  let email; do { email = `guest-${crypto.randomBytes(6).toString('hex')}@invite.local`; } while (db.users[email]);
+  const u = db.users[email] = { email, pseudo, coins: 0, earned: 0, createdAt: now(), guest: true };
+  log(email, 'inscription invité', pseudo);
   createSession(req, res, email);
   return { ok: true, me: pubUser(u) };
 });
